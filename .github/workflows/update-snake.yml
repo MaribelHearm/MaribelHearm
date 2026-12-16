@@ -1,35 +1,35 @@
-name: 更新贡献蛇形图
+name: 更新主页照片与贡献工厂
 
 on:
   schedule:
-    - cron: "17 17 * * *"
+    - cron: '17 17 * * *'
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/update-snake.yml"
 
 permissions:
   contents: write
 
+concurrency:
+  group: profile-art-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: 检出主页仓库
-        uses: actions/checkout@v7
-
-      - name: 生成浅色和深色贡献蛇形图
-        uses: Platane/snk/svg-only@v3
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          github_user_name: MaribelHearm
-          outputs: |
-            profile/github-snake.svg?palette=github-light&color_snake=#f08cb8&color_dots=#efeef8,#d9d6f7,#b3adeb,#8b85d6,#4a4596
-            profile/github-snake-dark.svg?palette=github-dark&color_snake=#f5b3cf&color_dots=#161b22,#2b2868,#433d92,#8b85d6,#cfcaf7
-
-      - name: 提交生成文件
+          python-version: '3.12'
+      - name: 生成当日横幅与像素画
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add profile/github-snake.svg profile/github-snake-dark.svg
-          git diff --cached --quiet || git commit -m "🤖 chore(profile): update contribution snake"
+          python -m pip install Pillow==12.2.0
+          python -B tools/refresh.py
+      - name: 更新主页图片
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add profile/hero-*.webp profile/cat.{png,webp} profile/factory.{png,webp}
+          git diff --cached --quiet && exit 0
+          git commit -m '🎨 chore: 更新主页照片与贡献工厂'
           git push
